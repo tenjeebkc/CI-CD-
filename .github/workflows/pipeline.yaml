@@ -20,12 +20,12 @@ jobs:
 
     steps:
       # 1. Checkout source code
-name: Checkout Code
+      - name: Checkout Code
         uses: actions/checkout@v4
 
 
       # 2. Login to Docker Hub
-name: Docker Hub Login
+      - name: Docker Hub Login
         run: |
           echo "$DOCKERHUB_TOKEN" | docker login \
             -u "$DOCKERHUB_USERNAME" \
@@ -35,14 +35,14 @@ name: Docker Hub Login
 
 
       # 3. Build and push Docker image
-name: Build and Push Docker Image
+      - name: Build and Push Docker Image
         run: |
           docker build -t "$IMAGE_NAME:latest" .
           docker push "$IMAGE_NAME:latest"
 
 
       # 4. Configure SSH
-name: Configure SSH
+      - name: Configure SSH
         run: |
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
@@ -59,7 +59,7 @@ name: Configure SSH
 
 
       # 5. Deploy to AWS EC2
-name: Deploy Application
+      - name: Deploy Application
         run: |
           ssh -i ~/.ssh/ec2.pem ubuntu@$SERVER_IP << EOF
             sudo docker pull $IMAGE_NAME:latest
