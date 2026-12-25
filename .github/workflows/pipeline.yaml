@@ -1,0 +1,79 @@
+name: Deploy to AWS EC2
+
+
+on:
+  push:
+    branches:
+main
+
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+
+    env:
+      SERVER_IP: ${{ vars.SERVER_IP }}
+      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+      IMAGE_NAME: ${{ vars.DOCKERHUB_USERNAME }}/my-website
+
+
+    steps:
+      # 1. Checkout source code
+name: Checkout Code
+        uses: actions/checkout@v4
+
+
+      # 2. Login to Docker Hub
+name: Docker Hub Login
+        run: |
+          echo "$DOCKERHUB_TOKEN" | docker login \
+            -u "$DOCKERHUB_USERNAME" \
+            --password-stdin
+        env:
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+
+
+      # 3. Build and push Docker image
+name: Build and Push Docker Image
+        run: |
+          docker build -t "$IMAGE_NAME:latest" .
+          docker push "$IMAGE_NAME:latest"
+
+
+      # 4. Configure SSH
+name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/ec2.pem
+          chmod 600 ~/.ssh/ec2.pem
+
+
+          ssh-keyscan -H "$SERVER_IP" >> ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+        env:
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+
+
+      # 5. Deploy to AWS EC2
+name: Deploy Application
+        run: |
+          ssh -i ~/.ssh/ec2.pem ubuntu@$SERVER_IP << EOF
+            sudo docker pull $IMAGE_NAME:latest
+
+
+            sudo docker stop my-website || true
+            sudo docker rm my-website || true
+
+
+            sudo docker run -d \
+              --name my-website \
+              --restart unless-stopped \
+              -p 80:80 \
+              $IMAGE_NAME:latest
+
+
+          EOF
