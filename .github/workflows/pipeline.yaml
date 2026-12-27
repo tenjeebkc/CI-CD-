@@ -69,10 +69,9 @@ jobs:
           ssh -i ~/.ssh/ec2.pem ubuntu@$SERVER_IP << EOF
             sudo docker pull $IMAGE_NAME:latest
 
-
-            sudo docker stop my-website || true
-            sudo docker rm my-website || true
-
+            sudo docker ps --filter publish=80 \
+              --format '{{.ID}}' |
+              xargs -r sudo docker rm -f
 
             sudo docker run -d \
               --name my-website \
